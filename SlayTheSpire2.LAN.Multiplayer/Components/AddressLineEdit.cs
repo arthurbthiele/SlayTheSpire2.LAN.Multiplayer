@@ -33,7 +33,8 @@ namespace SlayTheSpire2.LAN.Multiplayer.Components
             if (Uri.TryCreate(uriString, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
             {
                 addressInfo.IsValid = true;
-                addressInfo.Address = uri.Host;
+                // Uri.Host keeps the brackets around an IPv6 address, which ENet can't resolve.
+                addressInfo.Address = uri.IdnHost;
 
                 if (uri is { Port: > -1, IsDefaultPort: false })
                 {
@@ -43,16 +44,16 @@ namespace SlayTheSpire2.LAN.Multiplayer.Components
                 return addressInfo;
             }
 
-            if (IPAddress.TryParse(Text, out _))
-            {
-                addressInfo.IsValid = true;
-                addressInfo.Address = Text;
-            }
-            else if (IPEndPoint.TryParse(Text, out var ipEndPoint))
+            // Pass on the parsed address, not the text: ENet can't resolve "[IPv6]:port".
+            if (IPEndPoint.TryParse(Text, out var ipEndPoint))
             {
                 addressInfo.IsValid = true;
                 addressInfo.Address = ipEndPoint.Address.ToString();
-                addressInfo.Port = (ushort)ipEndPoint.Port;
+
+                if (ipEndPoint.Port != 0)
+                {
+                    addressInfo.Port = (ushort)ipEndPoint.Port;
+                }
             }
 
             return addressInfo;
